@@ -7,12 +7,13 @@ import { NodePalette } from "@/components/simulator/NodePalette";
 import { InspectorPanel } from "@/components/simulator/InspectorPanel";
 import { HUD } from "@/components/simulator/HUD";
 import { ResultsPanel } from "@/components/simulator/ResultsPanel";
-import { TraceViewer } from "@/components/simulator/TraceViewer";
+import { TracePlayer } from "@/components/simulator/TracePlayer";
 import { Editorial } from "@/components/simulator/Editorial";
 import { ScenarioDetailsModal } from "@/components/simulator/ScenarioDetailsModal";
 import { ResetConfirmDialog } from "@/components/simulator/ResetConfirmDialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useGrading } from "@/hooks/useGrading";
+import MetricsPanel from "@/components/simulator/MetricsPanel";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -21,11 +22,13 @@ export default function Simulator() {
   const navigate = useNavigate();
   const loadScenario = useSimulatorStore((s) => s.loadScenario);
   const scenario = useSimulatorStore((s) => s.currentScenario);
-  const [rightTab, setRightTab] = useState("inspector");
   const [showDetails, setShowDetails] = useState(false);
   const [showReset, setShowReset] = useState(false);
   const [showEditorial, setShowEditorial] = useState(false);
   const [attemptCount, setAttemptCount] = useState(0);
+
+  const rightTab = useSimulatorStore((s) => s.activeRightTab);
+  const setRightTab = useSimulatorStore((s) => s.setActiveRightTab);
 
   const { runGrading, isRunning, results, traceSteps, clearResults } = useGrading();
 
@@ -47,7 +50,7 @@ export default function Simulator() {
     setAttemptCount(newCount);
     if (scenarioId) localStorage.setItem(`sim-attempts-${scenarioId}`, String(newCount));
     runGrading();
-    setRightTab("results");
+    setRightTab("trace");
   }, [runGrading, attemptCount, scenarioId]);
 
   const handleReset = useCallback(() => {
@@ -105,15 +108,10 @@ export default function Simulator() {
         {/* Center - Canvas */}
         <div className="flex-1 relative">
           <Canvas />
-          {/* Trace Viewer overlay at bottom */}
-          {traceSteps.length > 0 && (
-            <div className="absolute bottom-0 left-0 right-0 max-h-[200px] border-t border-border bg-panel-bg/95 backdrop-blur-sm">
-              <TraceViewer trace={traceSteps} />
-            </div>
-          )}
+          <MetricsPanel />
         </div>
 
-        {/* Right - Inspector / Results */}
+        {/* Right - Inspector / Results / Trace */}
         <div className="w-72 border-l border-border bg-panel-bg flex flex-col">
           <Tabs value={rightTab} onValueChange={setRightTab} className="flex-1 flex flex-col">
             <TabsList className="w-full rounded-none border-b border-border bg-transparent h-9 p-0">
@@ -122,6 +120,9 @@ export default function Simulator() {
               </TabsTrigger>
               <TabsTrigger value="results" className="flex-1 rounded-none h-9 text-xs data-[state=active]:border-b-2 data-[state=active]:border-primary">
                 Results
+              </TabsTrigger>
+              <TabsTrigger value="trace" className="flex-1 rounded-none h-9 text-xs data-[state=active]:border-b-2 data-[state=active]:border-primary">
+                Trace
               </TabsTrigger>
             </TabsList>
             <TabsContent value="inspector" className="flex-1 mt-0 overflow-hidden">
@@ -134,6 +135,9 @@ export default function Simulator() {
                 onShowEditorial={() => setShowEditorial(true)}
                 attemptCount={attemptCount}
               />
+            </TabsContent>
+            <TabsContent value="trace" className="flex-1 mt-0 overflow-hidden">
+              <TracePlayer steps={traceSteps} />
             </TabsContent>
           </Tabs>
         </div>

@@ -1,34 +1,41 @@
-import { memo } from "react";
+import { memo, useState, useEffect } from "react";
 import type { ReactNode } from "react";
+import { motion } from "framer-motion";
 import { Handle, Position, useConnection } from "@xyflow/react";
 import type { NodeCategory } from "@/types/simulator";
-import { Lock, AlertTriangle } from "lucide-react";
+import { Lock, AlertTriangle, Pencil } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useSimulatorStore } from "@/store/simulatorStore";
 
-const categoryStyles: Record<NodeCategory, { border: string; header: string; bg: string }> = {
-  brain: {
-    border: "border-node-brain/50",
-    header: "bg-node-brain text-primary-foreground",
-    bg: "bg-node-brain-bg",
-  },
-  tool: {
-    border: "border-node-tool/50",
-    header: "bg-node-tool text-primary-foreground",
-    bg: "bg-node-tool-bg",
-  },
-  control: {
-    border: "border-node-control/50",
-    header: "bg-node-control text-primary-foreground",
-    bg: "bg-node-control-bg",
-  },
-  io: {
-    border: "border-node-io/50",
-    header: "bg-node-io text-primary-foreground",
-    bg: "bg-node-io-bg",
-  },
+// ---------------------------------------------------------------------------
+// Category icon colours
+// ---------------------------------------------------------------------------
+
+const categoryIconColor: Record<NodeCategory, string> = {
+  brain:   "text-ds-accent",
+  tool:    "text-amber-400",
+  control: "text-purple-400",
+  io:      "text-text-secondary",
 };
 
+const EDITABLE_CATEGORIES: NodeCategory[] = ["brain", "control"];
+
+// ---------------------------------------------------------------------------
+// Shadow constants (literal values so framer-motion can interpolate)
+// ---------------------------------------------------------------------------
+
+const SHADOW_NONE     = "0px 0px 0px 0px rgba(0,0,0,0)";
+const SHADOW_SELECTED = "0 0 0 2px #00E5FF, 0 0 24px rgba(0,229,255,0.3)";
+const SHADOW_PULSE_LO = "0 0 0 2px #00E5FF, 0 0 12px rgba(0,229,255,0.3)";
+const SHADOW_PULSE_HI = "0 0 0 2px #00E5FF, 0 0 36px rgba(0,229,255,0.6)";
+const SHADOW_BLOCKED  = "0 0 0 2px #FF4D6D, 0 0 20px rgba(255,77,109,0.55)";
+
+// ---------------------------------------------------------------------------
+// Props
+// ---------------------------------------------------------------------------
+
 interface BaseNodeProps {
+  nodeId?: string;
   category: NodeCategory;
   label: string;
   icon: ReactNode;
@@ -40,7 +47,12 @@ interface BaseNodeProps {
   subtitle?: string;
 }
 
+// ---------------------------------------------------------------------------
+// Component
+// ---------------------------------------------------------------------------
+
 function BaseNodeComponent({
+  nodeId,
   category,
   label,
   icon,
@@ -51,53 +63,126 @@ function BaseNodeComponent({
   handles,
   subtitle,
 }: BaseNodeProps) {
-  const styles = categoryStyles[category];
-  const connection = useConnection();
+  const iconColor    = categoryIconColor[category];
+  const connection   = useConnection();
+  const selectNode   = useSimulatorStore((s) => s.selectNode);
+  const setTab       = useSimulatorStore((s) => s.setActiveRightTab);
+  const activeNodeId = useSimulatorStore((s) => s.activeNodeId);
+  const currentStep  = useSimulatorStore((s) => s.currentStep);
+
+  const isActive  = activeNodeId === nodeId && nodeId != null;
+  const isBlocked = isActive && currentStep?.status === "blocked";
+
+  // Flash state — fires once each time this node becomes the blocked-active node
+  const [isFlashing, setIsFlashing] = useState(false);
+
+  useEffect(() => {
+    if (!isBlocked) return;
+    setIsFlashing(true);
+    const t = setTimeout(() => setIsFlashing(false), 600);
+    return () => clearTimeout(t);
+  }, [isBlocked]);
+
+  // Derive animate target
+  const shadowAnimate = isFlashing
+    ? SHADOW_BLOCKED
+    : isActive
+    ? [SHADOW_PULSE_LO, SHADOW_PULSE_HI, SHADOW_PULSE_LO]
+    : selected
+    ? SHADOW_SELECTED
+    : SHADOW_NONE;
+
+  const scaleAnimate = isActive && !isFlashing
+    ? [1, 1.05, 1]
+    : 1;
+
+  const transitionConfig = isFlashing
+    ? { duration: 0.15, ease: "easeOut" as const }
+    : isActive
+    ? { duration: 1, repeat: Infinity, ease: "easeInOut" as const }
+    : { duration: 0.3, ease: "easeOut" as const };
+
+  const handleEditClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!nodeId) return;
+    selectNode(nodeId);
+    setTab("inspector");
+  };
 
   return (
-    <div
+    <motion.div
       className={cn(
-        "rounded-lg border-2 shadow-md min-w-[160px] max-w-[220px] transition-shadow",
-        styles.border,
-        styles.bg,
-        selected && "ring-2 ring-primary shadow-lg",
+        "rounded-lg border bg-bg-elevated shadow-md min-w-[160px] max-w-[220px] transition-colors duration-150",
+        isFlashing
+          ? "border-ds-danger"
+          : isActive || selected
+          ? "border-border-strong"
+          : "border-border-subtle",
         connection.inProgress && "opacity-80"
       )}
+      whileHover={!isActive ? { y: -2 } : undefined}
+      animate={{
+        boxShadow: shadowAnimate,
+        scale: scaleAnimate,
+      }}
+      transition={transitionConfig}
     >
       {/* Header */}
-      <div className={cn("flex items-center gap-1.5 px-2.5 py-1.5 rounded-t-md text-xs font-semibold", styles.header)}>
-        {icon}
-        <span className="truncate flex-1">{label}</span>
-        {locked && <Lock className="h-3 w-3 opacity-70" />}
+      <div className="flex items-center gap-1.5 px-2.5 py-2 rounded-t-md border-b border-border-subtle">
+        <span className={cn("flex-shrink-0", iconColor)}>{icon}</span>
+        <span className="truncate flex-1 font-mono text-xs font-semibold text-text-primary">
+          {label}
+        </span>
         {badges}
+        {locked && (
+          <Lock className="h-3 w-3 text-text-muted-ds flex-shrink-0" />
+        )}
+        {EDITABLE_CATEGORIES.includes(category) && nodeId && (
+          <button
+            onClick={handleEditClick}
+            className="flex-shrink-0 rounded p-0.5 transition-colors text-text-muted-ds hover:text-ds-accent hover:bg-white/5"
+            title="Open inspector"
+          >
+            <Pencil className="h-2.5 w-2.5" />
+          </button>
+        )}
       </div>
 
       {/* Body */}
       {(children || subtitle) && (
-        <div className="px-2.5 py-2 text-xs text-muted-foreground space-y-1">
+        <div className="px-2.5 py-2 text-xs text-text-secondary space-y-1">
           {subtitle && <div className="truncate">{subtitle}</div>}
           {children}
         </div>
       )}
 
-      {/* Custom handles or default handles */}
+      {/* Handles */}
       {handles}
-    </div>
+    </motion.div>
   );
 }
 
 export const BaseNode = memo(BaseNodeComponent);
 
-/* Reusable handle styles */
+// ---------------------------------------------------------------------------
+// Shared handle style
+// ---------------------------------------------------------------------------
+
 export const handleStyle = {
   width: 10,
   height: 10,
   borderRadius: "50%",
-  border: "2px solid hsl(var(--border))",
-  background: "hsl(var(--background))",
+  border: "2px solid var(--border-subtle)",
+  background: "var(--bg-elevated)",
 };
 
-export function InputHandle({ id, style }: { id?: string; style?: React.CSSProperties }) {
+export function InputHandle({
+  id,
+  style,
+}: {
+  id?: string;
+  style?: React.CSSProperties;
+}) {
   return (
     <Handle
       type="target"
@@ -108,7 +193,13 @@ export function InputHandle({ id, style }: { id?: string; style?: React.CSSPrope
   );
 }
 
-export function OutputHandle({ id, style }: { id?: string; style?: React.CSSProperties }) {
+export function OutputHandle({
+  id,
+  style,
+}: {
+  id?: string;
+  style?: React.CSSProperties;
+}) {
   return (
     <Handle
       type="source"

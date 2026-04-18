@@ -11,12 +11,13 @@ interface RouterData {
   routes?: string[];
 }
 
-function RouterNodeComponent({ data, selected }: { data: RouterData; selected?: boolean }) {
+function RouterNodeComponent({ id, data, selected }: { id: string; data: RouterData; selected?: boolean }) {
   const model = data.model ? modelMap[data.model] : null;
   const routes = data.routes ?? ["Route A", "Route B"];
 
   return (
     <BaseNode
+      nodeId={id}
       category="control"
       label={data.label || "Router"}
       icon={<GitBranch className="h-3.5 w-3.5" />}

@@ -10,11 +10,12 @@ interface ExecutorData {
   systemPrompt?: string;
 }
 
-function ExecutorNodeComponent({ data, selected }: { data: ExecutorData; selected?: boolean }) {
+function ExecutorNodeComponent({ id, data, selected }: { id: string; data: ExecutorData; selected?: boolean }) {
   const model = data.model ? modelMap[data.model] : null;
 
   return (
     <BaseNode
+      nodeId={id}
       category="brain"
       label={data.label || "Executor"}
       icon={<Brain className="h-3.5 w-3.5" />}

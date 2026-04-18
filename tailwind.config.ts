@@ -19,7 +19,25 @@ export default {
 			}
 		},
 		extend: {
+			fontFamily: {
+				sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+				mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+			},
 			colors: {
+				// Design system tokens
+				'bg-base': 'var(--bg-base)',
+				'bg-elevated': 'var(--bg-elevated)',
+				'bg-surface': 'var(--bg-surface)',
+				'border-subtle': 'var(--border-subtle)',
+				'border-strong': 'var(--border-strong)',
+				'ds-accent': 'var(--accent)',
+				'ds-accent-glow': 'var(--accent-glow)',
+				'ds-success': 'var(--success)',
+				'ds-warning': 'var(--warning)',
+				'ds-danger': 'var(--danger)',
+				'text-primary': 'var(--text-primary)',
+				'text-secondary': 'var(--text-secondary)',
+				'text-muted-ds': 'var(--text-muted)',
 				border: 'hsl(var(--border))',
 				input: 'hsl(var(--input))',
 				ring: 'hsl(var(--ring))',

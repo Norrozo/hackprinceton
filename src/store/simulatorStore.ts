@@ -8,6 +8,7 @@ import type {
   LLMResults,
   HistoryEntry,
 } from "@/types/simulator";
+import type { TraceStep } from "@/engine/TraceGenerator";
 import { type NodeChange, type EdgeChange, type Connection, applyNodeChanges, applyEdgeChanges } from "@xyflow/react";
 
 const MAX_HISTORY = 50;
@@ -61,6 +62,12 @@ interface SimulatorState {
 
   // Reset
   resetBoard: () => void;
+
+  // Trace playback
+  activeNodeId: string | null;
+  activeEdgeId: string | null;
+  currentStep: TraceStep | null;
+  setActive: (nodeId: string | null, edgeId: string | null, step: TraceStep | null) => void;
 }
 
 export const useSimulatorStore = create<SimulatorState>((set, get) => ({
@@ -235,6 +242,12 @@ export const useSimulatorStore = create<SimulatorState>((set, get) => ({
   // Attempt tracking
   attemptCount: 0,
   incrementAttempt: () => set((s) => ({ attemptCount: s.attemptCount + 1 })),
+
+  // Trace playback
+  activeNodeId: null,
+  activeEdgeId: null,
+  currentStep: null,
+  setActive: (nodeId, edgeId, step) => set({ activeNodeId: nodeId, activeEdgeId: edgeId, currentStep: step }),
 
   // Reset
   resetBoard: () => {

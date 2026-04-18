@@ -8,6 +8,8 @@ import {
   type Connection,
 } from "@xyflow/react";
 import { customNodeTypes } from "@/components/nodes";
+import { customEdgeTypes } from "@/components/edges";
+import { ThoughtBubble } from "@/components/simulator/ThoughtBubble";
 import { useSimulatorStore } from "@/store/simulatorStore";
 import { nodeTypeMeta, isConnectionValid } from "@/data/nodeTypes";
 import type { SimNodeType, SimNode } from "@/types/simulator";
@@ -100,6 +102,14 @@ export function Canvas() {
 
   return (
     <div ref={reactFlowWrapper} className="w-full h-full relative">
+      {/* Vignette: dark edges, slightly brighter centre */}
+      <div
+        className="absolute inset-0 pointer-events-none z-10"
+        style={{
+          background: 'radial-gradient(ellipse at center, transparent 30%, var(--bg-base) 100%)',
+          opacity: 0.55,
+        }}
+      />
       {isEvaluating && (
         <div className="absolute inset-0 bg-background/40 z-50 flex items-center justify-center pointer-events-auto">
           <div className="text-sm text-muted-foreground animate-pulse">Evaluating...</div>
@@ -117,6 +127,7 @@ export function Canvas() {
         onDrop={handleDrop}
         onNodesDelete={handleNodesDelete as never}
         nodeTypes={customNodeTypes}
+        edgeTypes={customEdgeTypes}
         isValidConnection={handleIsValidConnection as never}
         nodesDraggable={!isEvaluating}
         nodesConnectable={!isEvaluating}
@@ -125,13 +136,14 @@ export function Canvas() {
         fitView
         className="bg-canvas-bg"
       >
-        <Background variant={BackgroundVariant.Dots} gap={20} size={1} className="!bg-canvas-bg" color="hsl(var(--canvas-dot))" />
+        <Background variant={BackgroundVariant.Dots} gap={24} size={1} color="var(--border-subtle)" />
         <Controls className="!bg-panel-bg !border-border !shadow-md" />
         <MiniMap
           className="!bg-panel-bg !border-border"
           maskColor="hsl(var(--background) / 0.7)"
           nodeColor="hsl(var(--primary) / 0.4)"
         />
+        <ThoughtBubble />
       </ReactFlow>
     </div>
   );

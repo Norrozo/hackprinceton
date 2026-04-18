@@ -11,11 +11,12 @@ interface EvaluatorData {
   passFailCriteria?: string;
 }
 
-function EvaluatorNodeComponent({ data, selected }: { data: EvaluatorData; selected?: boolean }) {
+function EvaluatorNodeComponent({ id, data, selected }: { id: string; data: EvaluatorData; selected?: boolean }) {
   const model = data.model ? modelMap[data.model] : null;
 
   return (
     <BaseNode
+      nodeId={id}
       category="brain"
       label={data.label || "Evaluator"}
       icon={<CheckCircle className="h-3.5 w-3.5" />}

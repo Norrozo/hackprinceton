@@ -3,9 +3,10 @@ import { Handle, Position } from "@xyflow/react";
 import { ShieldAlert } from "lucide-react";
 import { BaseNode, InputHandle, handleStyle } from "./BaseNode";
 
-function FallbackRouterNodeComponent({ data, selected }: { data: { label: string }; selected?: boolean }) {
+function FallbackRouterNodeComponent({ id, data, selected }: { id: string; data: { label: string }; selected?: boolean }) {
   return (
     <BaseNode
+      nodeId={id}
       category="control"
       label={data.label || "Fallback Router"}
       icon={<ShieldAlert className="h-3.5 w-3.5" />}
