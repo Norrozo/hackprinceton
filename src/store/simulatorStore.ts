@@ -16,6 +16,7 @@ interface SimulatorState {
   // Scenario
   currentScenario: Scenario | null;
   setScenario: (scenario: Scenario) => void;
+  loadScenario: (scenario: Scenario) => void;
 
   // Graph
   nodes: SimNode[];
@@ -79,6 +80,9 @@ export const useSimulatorStore = create<SimulatorState>((set, get) => ({
       attemptCount: 0,
       activeRightTab: "inspector",
     });
+  },
+  loadScenario: (scenario) => {
+    get().setScenario(scenario);
   },
 
   // Graph

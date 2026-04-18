@@ -1,94 +1,187 @@
+import { useMemo, useState } from "react";
 import { useSimulatorStore } from "@/store/simulatorStore";
 import { Button } from "@/components/ui/button";
-import { Undo2, Redo2, Play, RotateCcw, Info } from "lucide-react";
-import { useEffect, useCallback } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Undo2, Redo2, Play, RotateCcw, Info, ChevronDown, Lightbulb, Thermometer, DollarSign, Clock, Shield } from "lucide-react";
+import { GradingEngine } from "@/engine/GradingEngine";
+import { cn } from "@/lib/utils";
 
-export function HUD() {
+interface HUDProps {
+  onRun: () => void;
+  onReset: () => void;
+  onShowDetails: () => void;
+  isRunning: boolean;
+  attemptCount: number;
+}
+
+export function HUD({ onRun, onReset, onShowDetails, isRunning, attemptCount }: HUDProps) {
+  const nodes = useSimulatorStore((s) => s.nodes);
+  const edges = useSimulatorStore((s) => s.edges);
   const scenario = useSimulatorStore((s) => s.currentScenario);
   const undo = useSimulatorStore((s) => s.undo);
   const redo = useSimulatorStore((s) => s.redo);
-  const historyIndex = useSimulatorStore((s) => s.historyIndex);
-  const historyLength = useSimulatorStore((s) => s.history.length);
+  const canUndo = useSimulatorStore((s) => s.historyIndex > 0);
+  const canRedo = useSimulatorStore((s) => s.historyIndex < s.history.length - 1);
   const isEvaluating = useSimulatorStore((s) => s.isEvaluating);
-  const resetBoard = useSimulatorStore((s) => s.resetBoard);
+  const [hintsOpen, setHintsOpen] = useState(false);
 
-  const canUndo = historyIndex > 0 && !isEvaluating;
-  const canRedo = historyIndex < historyLength - 1 && !isEvaluating;
+  const liveMetrics = useMemo(() => {
+    if (!scenario) return null;
+    return GradingEngine.computeLiveMetrics(nodes, edges, scenario);
+  }, [nodes, edges, scenario]);
 
-  const handleKeyDown = useCallback(
-    (e: KeyboardEvent) => {
-      if (e.key === "z" && (e.ctrlKey || e.metaKey)) {
-        e.preventDefault();
-        if (e.shiftKey) {
-          redo();
-        } else {
-          undo();
-        }
+  const contextLevel = useMemo(() => {
+    let maxTools = 0;
+    for (const n of nodes) {
+      if (n.type === "executor") {
+        const tools = edges.filter((e) => {
+          const src = nodes.find((nd) => nd.id === e.source);
+          return e.target === n.id && src && ["web_search", "file_rw", "tool_rag"].includes(src.type);
+        });
+        maxTools = Math.max(maxTools, tools.length);
       }
-    },
-    [undo, redo]
-  );
+    }
+    if (maxTools >= 8) return "danger";
+    if (maxTools >= 5) return "warning";
+    return "safe";
+  }, [nodes, edges]);
 
-  useEffect(() => {
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [handleKeyDown]);
+  if (!scenario) return null;
+
+  const costOk = liveMetrics && liveMetrics.cost <= scenario.thresholds.maxCost;
+  const latencyOk = liveMetrics && liveMetrics.latency <= scenario.thresholds.maxLatency;
+  const reliabilityOk = liveMetrics && liveMetrics.reliability >= scenario.thresholds.minReliability;
 
   return (
-    <div className="absolute top-2 left-1/2 -translate-x-1/2 z-40 flex items-center gap-1.5 bg-hud-bg/95 backdrop-blur border border-border rounded-lg shadow-lg px-3 py-1.5">
-      {/* Scenario title */}
-      <span className="text-xs font-semibold text-foreground mr-2 max-w-[140px] truncate">
-        {scenario?.title ?? "Simulator"}
-      </span>
-
-      <div className="w-px h-5 bg-border" />
-
-      {/* Metrics */}
-      <div className="flex items-center gap-3 mx-2">
-        <Metric label="Cost" value="$0.00" />
-        <Metric label="Latency" value="0.0s" />
-        <Metric label="Reliability" value="0%" />
-      </div>
-
-      <div className="w-px h-5 bg-border" />
-
-      {/* Actions */}
-      <div className="flex items-center gap-0.5 ml-1">
-        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={undo} disabled={!canUndo} title="Undo (Ctrl+Z)">
-          <Undo2 className="h-3.5 w-3.5" />
-        </Button>
-        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={redo} disabled={!canRedo} title="Redo (Ctrl+Shift+Z)">
-          <Redo2 className="h-3.5 w-3.5" />
-        </Button>
-
-        <div className="w-px h-5 bg-border mx-0.5" />
-
-        <Button variant="ghost" size="icon" className="h-7 w-7" disabled title="Scenario Info">
+    <div className="bg-panel-bg border-b border-border px-3 py-2 flex items-center gap-2 flex-wrap">
+      {/* Scenario Title */}
+      <div className="flex items-center gap-2 mr-2">
+        <h2 className="text-sm font-semibold text-foreground">{scenario.title}</h2>
+        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={onShowDetails}>
           <Info className="h-3.5 w-3.5" />
         </Button>
-        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={resetBoard} disabled={isEvaluating} title="Reset Board">
-          <RotateCcw className="h-3.5 w-3.5" />
-        </Button>
+      </div>
 
-        <Button
-          size="sm"
-          className="h-7 text-xs px-3 ml-1"
-          disabled={isEvaluating}
-          title="Run Evaluation"
-        >
-          <Play className="h-3 w-3 mr-1" />
-          Run
+      {/* Live Metrics */}
+      {liveMetrics && (
+        <div className="flex items-center gap-3 mx-2">
+          <Popover>
+            <PopoverTrigger asChild>
+              <button className={cn("flex items-center gap-1 text-xs", costOk ? "text-status-success" : "text-status-error")}>
+                <DollarSign className="h-3.5 w-3.5" />
+                ${liveMetrics.cost.toFixed(3)}
+              </button>
+            </PopoverTrigger>
+            <PopoverContent className="w-60 text-xs p-3">
+              <h4 className="font-semibold mb-2">Cost Breakdown</h4>
+              <p className="text-muted-foreground">Threshold: ${scenario.thresholds.maxCost.toFixed(2)}</p>
+              <p>Current: ${liveMetrics.cost.toFixed(4)}</p>
+            </PopoverContent>
+          </Popover>
+
+          <Popover>
+            <PopoverTrigger asChild>
+              <button className={cn("flex items-center gap-1 text-xs", latencyOk ? "text-status-success" : "text-status-error")}>
+                <Clock className="h-3.5 w-3.5" />
+                {liveMetrics.latency.toFixed(1)}s
+              </button>
+            </PopoverTrigger>
+            <PopoverContent className="w-60 text-xs p-3">
+              <h4 className="font-semibold mb-2">Latency Breakdown</h4>
+              <p className="text-muted-foreground">Threshold: {scenario.thresholds.maxLatency}s</p>
+              <p>Current: {liveMetrics.latency.toFixed(2)}s</p>
+            </PopoverContent>
+          </Popover>
+
+          <Popover>
+            <PopoverTrigger asChild>
+              <button className={cn("flex items-center gap-1 text-xs", reliabilityOk ? "text-status-success" : "text-status-error")}>
+                <Shield className="h-3.5 w-3.5" />
+                {liveMetrics.reliability.toFixed(0)}%
+              </button>
+            </PopoverTrigger>
+            <PopoverContent className="w-64 text-xs p-3 space-y-1">
+              <h4 className="font-semibold mb-2">Reliability Breakdown</h4>
+              <p className="text-muted-foreground">Threshold: {scenario.thresholds.minReliability}%</p>
+              <p>Current: {liveMetrics.reliability.toFixed(1)}%</p>
+              {liveMetrics.breakdown.map((item, i) => (
+                <div key={i} className={cn("flex justify-between", item.value > 0 ? "text-status-success" : "text-status-error")}>
+                  <span>{item.label}</span>
+                  <span>{item.value > 0 ? "+" : ""}{item.value.toFixed(1)}%</span>
+                </div>
+              ))}
+            </PopoverContent>
+          </Popover>
+
+          {/* Context Thermometer */}
+          <div className={cn(
+            "flex items-center gap-1 text-xs px-2 py-0.5 rounded",
+            contextLevel === "danger" && "text-status-error bg-status-error/10 animate-shake",
+            contextLevel === "warning" && "text-status-warning bg-status-warning/10",
+            contextLevel === "safe" && "text-muted-foreground"
+          )}>
+            <Thermometer className="h-3.5 w-3.5" />
+            <span className="capitalize">{contextLevel}</span>
+          </div>
+        </div>
+      )}
+
+      {/* Spacer */}
+      <div className="flex-1" />
+
+      {/* Hints */}
+      {scenario.hints.length > 0 && (
+        <Collapsible open={hintsOpen} onOpenChange={setHintsOpen}>
+          <CollapsibleTrigger asChild>
+            <Button variant="ghost" size="sm" className="h-7 text-xs gap-1">
+              <Lightbulb className="h-3.5 w-3.5" />
+              Hints
+              <ChevronDown className={cn("h-3 w-3 transition-transform", hintsOpen && "rotate-180")} />
+            </Button>
+          </CollapsibleTrigger>
+          <CollapsibleContent className="absolute top-full left-0 right-0 z-20 bg-card border-b border-border p-3">
+            <ul className="space-y-1.5 max-w-xl">
+              {scenario.hints.map((hint, i) => (
+                <li key={i} className="text-xs text-foreground flex items-start gap-2">
+                  <Badge variant="outline" className="text-[9px] px-1 mt-0.5 flex-shrink-0">{i + 1}</Badge>
+                  {hint}
+                </li>
+              ))}
+            </ul>
+          </CollapsibleContent>
+        </Collapsible>
+      )}
+
+      {/* Attempt counter */}
+      {attemptCount > 0 && (
+        <Badge variant="outline" className="text-[10px] text-muted-foreground">
+          Attempts: {attemptCount}
+        </Badge>
+      )}
+
+      {/* Undo/Redo */}
+      <div className="flex items-center gap-0.5">
+        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={undo} disabled={!canUndo || isEvaluating}>
+          <Undo2 className="h-3.5 w-3.5" />
+        </Button>
+        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={redo} disabled={!canRedo || isEvaluating}>
+          <Redo2 className="h-3.5 w-3.5" />
         </Button>
       </div>
-    </div>
-  );
-}
 
-function Metric({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="text-center">
-      <div className="text-[9px] text-muted-foreground uppercase tracking-wider">{label}</div>
-      <div className="text-xs font-mono font-semibold text-foreground">{value}</div>
+      {/* Reset */}
+      <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={onReset} disabled={isEvaluating}>
+        <RotateCcw className="h-3.5 w-3.5 mr-1" />
+        Reset
+      </Button>
+
+      {/* Run */}
+      <Button size="sm" className="h-7 text-xs" onClick={onRun} disabled={isEvaluating || isRunning}>
+        <Play className="h-3.5 w-3.5 mr-1" />
+        {isRunning ? "Running..." : "Run"}
+      </Button>
     </div>
   );
 }
