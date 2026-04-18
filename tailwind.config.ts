@@ -62,7 +62,26 @@ export default {
 					'accent-foreground': 'hsl(var(--sidebar-accent-foreground))',
 					border: 'hsl(var(--sidebar-border))',
 					ring: 'hsl(var(--sidebar-ring))'
-				}
+				},
+				// Node category colors
+				'node-brain': 'hsl(var(--node-brain))',
+				'node-brain-bg': 'hsl(var(--node-brain-bg))',
+				'node-tool': 'hsl(var(--node-tool))',
+				'node-tool-bg': 'hsl(var(--node-tool-bg))',
+				'node-control': 'hsl(var(--node-control))',
+				'node-control-bg': 'hsl(var(--node-control-bg))',
+				'node-io': 'hsl(var(--node-io))',
+				'node-io-bg': 'hsl(var(--node-io-bg))',
+				// Status colors
+				'status-success': 'hsl(var(--status-success))',
+				'status-warning': 'hsl(var(--status-warning))',
+				'status-error': 'hsl(var(--status-error))',
+				'status-info': 'hsl(var(--status-info))',
+				// Canvas
+				'canvas-bg': 'hsl(var(--canvas-bg))',
+				'canvas-dot': 'hsl(var(--canvas-dot))',
+				'hud-bg': 'hsl(var(--hud-bg))',
+				'panel-bg': 'hsl(var(--panel-bg))',
 			},
 			borderRadius: {
 				lg: 'var(--radius)',
@@ -71,20 +90,12 @@ export default {
 			},
 			keyframes: {
 				'accordion-down': {
-					from: {
-						height: '0'
-					},
-					to: {
-						height: 'var(--radix-accordion-content-height)'
-					}
+					from: { height: '0' },
+					to: { height: 'var(--radix-accordion-content-height)' }
 				},
 				'accordion-up': {
-					from: {
-						height: 'var(--radix-accordion-content-height)'
-					},
-					to: {
-						height: '0'
-					}
+					from: { height: 'var(--radix-accordion-content-height)' },
+					to: { height: '0' }
 				}
 			},
 			animation: {

@@ -1,0 +1,88 @@
+import type { ModelDef } from "@/types/simulator";
+
+export const models: ModelDef[] = [
+  {
+    id: "gpt-4o",
+    name: "GPT-4o",
+    provider: "OpenAI",
+    costPer1kTokens: 0.015,
+    latencyPerCall: 3,
+    contextWindow: 128000,
+    capabilities: ["reasoning", "coding", "vision", "analysis"],
+    tier: "flagship",
+  },
+  {
+    id: "claude-3.5-sonnet",
+    name: "Claude 3.5 Sonnet",
+    provider: "Anthropic",
+    costPer1kTokens: 0.018,
+    latencyPerCall: 3.5,
+    contextWindow: 200000,
+    capabilities: ["reasoning", "coding", "analysis", "writing"],
+    tier: "flagship",
+  },
+  {
+    id: "gemini-1.5-pro",
+    name: "Gemini 1.5 Pro",
+    provider: "Google",
+    costPer1kTokens: 0.012,
+    latencyPerCall: 2.5,
+    contextWindow: 1000000,
+    capabilities: ["reasoning", "coding", "vision", "analysis"],
+    tier: "flagship",
+  },
+  {
+    id: "gpt-4o-mini",
+    name: "GPT-4o Mini",
+    provider: "OpenAI",
+    costPer1kTokens: 0.003,
+    latencyPerCall: 1.5,
+    contextWindow: 128000,
+    capabilities: ["reasoning", "coding", "analysis"],
+    tier: "mid",
+  },
+  {
+    id: "claude-3-haiku",
+    name: "Claude 3 Haiku",
+    provider: "Anthropic",
+    costPer1kTokens: 0.001,
+    latencyPerCall: 1.0,
+    contextWindow: 200000,
+    capabilities: ["reasoning", "coding", "analysis"],
+    tier: "mid",
+  },
+  {
+    id: "gemini-flash",
+    name: "Gemini Flash",
+    provider: "Google",
+    costPer1kTokens: 0.0005,
+    latencyPerCall: 0.8,
+    contextWindow: 1000000,
+    capabilities: ["reasoning", "coding"],
+    tier: "small",
+  },
+  {
+    id: "llama-3.1-8b",
+    name: "Llama 3.1 8B",
+    provider: "Meta",
+    costPer1kTokens: 0.0002,
+    latencyPerCall: 0.5,
+    contextWindow: 128000,
+    capabilities: ["reasoning", "coding"],
+    tier: "small",
+  },
+  {
+    id: "rule-based",
+    name: "Rule-Based / Regex",
+    provider: "Deterministic",
+    costPer1kTokens: 0,
+    latencyPerCall: 0.1,
+    contextWindow: Infinity,
+    capabilities: ["routing"],
+    tier: "micro",
+  },
+];
+
+export const modelMap: Record<string, ModelDef> = Object.fromEntries(
+  models.map((m) => [m.id, m])
+);
